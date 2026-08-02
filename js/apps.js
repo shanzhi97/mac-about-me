@@ -563,8 +563,7 @@ window.Apps = (function () {
     Dock.setRunning('guestbook', true);
 
     right.querySelector('#gb-cancel').addEventListener('click', () => WM.close('guestbook'));
-    right.querySelector('#gb-send').addEventListener('click', async () => {
-      const sendBtn = right.querySelector('#gb-send');
+    right.querySelector('#gb-send').addEventListener('click', () => {
       const msg = right.querySelector('#gb-msg').value.trim();
       const name = right.querySelector('#gb-name').value.trim();
       if (!msg) { WM.alert('提示', '留言不能为空哦~', '✍️'); return; }
@@ -574,38 +573,39 @@ window.Apps = (function () {
         const subject = encodeURIComponent(`来自${name || '匿名访客'}的留言 · 山之的空间`);
         const body = encodeURIComponent(`留言：${msg}\n\n姓名：${name || '匿名访客'}`);
         window.location.href = `mailto:${gb.email}?subject=${subject}&body=${body}`;
+        WM.close('guestbook');
         WM.alert('已为你打开邮件', `留言将发送至 ${gb.email}`, '📮');
         return;
       }
 
-      sendBtn.disabled = true;
-      const originalText = sendBtn.textContent;
-      sendBtn.textContent = '发送中…';
-      try {
-        const res = await fetch('https://api.web3forms.com/submit', {
+      // 立即给出成功反馈，请求异步发出，不阻塞 UI
+      right.querySelector('#gb-msg').value = '';
+      right.querySelector('#gb-name').value = '';
+      WM.close('guestbook');
+      WM.alert('发送成功', '你的留言已经收到啦，谢谢来踩~ 🌿', '✅');
+
+      const payload = JSON.stringify({
+        access_key: gb.accessKey,
+        subject: `来自${name || '匿名访客'}的留言 · 山之的空间`,
+        from_name: name || '匿名访客',
+        留言: msg,
+        姓名: name || '匿名访客',
+      });
+      // 优先用 sendBeacon，页面/窗口关闭也不会中断；不支持则退回 fetch keepalive
+      const url = 'https://api.web3forms.com/submit';
+      let sent = false;
+      if (navigator.sendBeacon) {
+        try {
+          sent = navigator.sendBeacon(url, new Blob([payload], { type: 'application/json' }));
+        } catch (_) { sent = false; }
+      }
+      if (!sent) {
+        fetch(url, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-          body: JSON.stringify({
-            access_key: gb.accessKey,
-            subject: `来自${name || '匿名访客'}的留言 · 山之的空间`,
-            from_name: name || '匿名访客',
-            留言: msg,
-            姓名: name || '匿名访客',
-          }),
-        });
-        const data = await res.json();
-        if (data.success) {
-          right.querySelector('#gb-msg').value = '';
-          right.querySelector('#gb-name').value = '';
-          WM.alert('发送成功', '你的留言已经收到啦，谢谢来踩~ 🌿', '✅');
-        } else {
-          throw new Error(data.message || '提交失败');
-        }
-      } catch (e) {
-        WM.alert('发送失败', '网络好像开小差了，稍后再试一次吧~', '⚠️');
-      } finally {
-        sendBtn.disabled = false;
-        sendBtn.textContent = originalText;
+          body: payload,
+          keepalive: true,
+        }).catch(() => {});
       }
     });
   }

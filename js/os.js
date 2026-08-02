@@ -4,6 +4,8 @@
  */
 (function () {
   const $ = (id) => document.getElementById(id);
+  const isTouch = () => window.matchMedia('(max-width: 1023px)').matches
+    || ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 
   // ---------- 开机音效（真实音频，浏览器禁止自动播放时延到首次交互） ----------
   function playBootSound() {
@@ -211,17 +213,11 @@
         e.stopPropagation();
         document.querySelectorAll('.desk-icon.selected').forEach((i) => i.classList.remove('selected'));
         el.classList.add('selected');
+        // 移动端：单击即打开（触屏上 dblclick 不可靠）
+        if (isTouch()) Apps.openDesktopItem(item);
       });
       el.addEventListener('dblclick', () => Apps.openDesktopItem(item));
       wrap.appendChild(el);
-    });
-  }
-
-  // 移动端：桌面图标单击即打开（无双击）
-  if (window.matchMedia('(max-width: 1023px)').matches) {
-    document.addEventListener('click', (e) => {
-      const icon = e.target.closest('.desk-icon');
-      if (!icon) return;
     });
   }
 

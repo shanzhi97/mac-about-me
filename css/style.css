@@ -853,18 +853,52 @@ html, body {
 
 .mobile-note { display: none; }
 @media (max-width: 1023px) {
-  .desktop-icons { bottom: 110px; }
-  .desk-icon { width: 84px; }
+  /* 桌面图标：给底部 dock 留足空间，图标缩小防止溢出 */
+  .desktop-icons { top: 30px; bottom: 108px; }
+  .desk-icon { width: 76px; }
+  .desk-icon .ic { width: 46px; height: 46px; }
+
+  /* Dock：横向可滚动，图标缩小 */
   .dock { max-width: 96vw; overflow-x: auto; }
+  .dock-item { width: 46px; height: 46px; }
+
+  /* 窗口：占满可用宽度，内部滚动，绝不溢出屏幕 */
   .window {
-    left: 4vw !important; right: 4vw; top: 40px !important;
-    width: 92vw !important; height: auto !important;
-    max-height: calc(100vh - 150px);
+    left: 3vw !important; right: 3vw; top: 34px !important;
+    width: 94vw !important; height: auto !important;
+    max-height: calc(100dvh - 130px);
   }
   .window.about-win { position: relative !important; }
+  .win-body {
+    overflow: auto;
+    -webkit-overflow-scrolling: touch;
+  }
   .win-header { height: 44px; }
+
+  /* 具体 app 的内部布局改为纵向排布，避免左右挤压 */
   .gb-app { flex-direction: column; }
   .gb-left { width: 100%; height: 120px; }
   .notes-side { width: 130px; }
+
+  /* 通知卡片不超出屏幕 */
+  .notif-layer { top: 30px; right: 8px; left: 8px; }
+  .notif { width: auto; max-width: 100%; }
+
   .login-time { font-size: 68px; }
+}
+
+/* 更小的手机屏（竖屏 iPhone 等） */
+@media (max-width: 640px) {
+  .desktop-icons { top: 28px; bottom: 96px; }
+  .desk-icon { width: 64px; font-size: 11px; }
+  .desk-icon .ic { width: 42px; height: 42px; }
+  .dock-item { width: 42px; height: 42px; }
+  .window {
+    left: 2vw !important; right: 2vw;
+    width: 96vw !important;
+    max-height: calc(100dvh - 116px);
+  }
+  .win-header { height: 40px; }
+  .notes-side { width: 108px; }
+  .login-time { font-size: 52px; }
 }
