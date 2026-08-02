@@ -188,11 +188,11 @@
     // 04:00–09:00 清晨
     if (h < 9) return { icon: '🌅', text: '起这么早？' };
     // 09:00–12:00 与 14:00–18:00 工作时段
-    if ((h >= 9 && h < 12) || (h >= 14 && h < 18)) return { icon: '💼', text: '好好工作，不要摸鱼！' };
+    if ((h >= 9 && h < 12) || (h >= 14 && h < 18)) return { icon: '💼', text: '恭喜解锁小郭的空间' };
     // 12:00–14:00 与 18:00–20:00 饭点
     if ((h >= 12 && h < 14) || (h >= 18 && h < 20)) return { icon: '🍚', text: '该吃饭了哈' };
     // 20:00–22:00 下班
-    return { icon: '🛋️', text: '这是下班了？' };
+    return { icon: '🛋️', text: '恭喜解锁小郭的空间' };
   }
 
   function showTimeNotif() {
@@ -222,6 +222,28 @@
       setTimeout(() => card.remove(), 450);
     };
     card.querySelector('.notif-close').addEventListener('click', dismiss);
+
+    // 移动端：右滑推动隐藏提示
+    let sx = 0, dx = 0, swiping = false;
+    card.addEventListener('touchstart', (e) => {
+      sx = e.touches[0].clientX; dx = 0; swiping = true;
+      card.style.transition = 'none';
+    }, { passive: true });
+    card.addEventListener('touchmove', (e) => {
+      if (!swiping) return;
+      dx = e.touches[0].clientX - sx;
+      if (dx < 0) dx = 0; // 只允许向右推
+      card.style.transform = `translateX(${dx}px)`;
+    }, { passive: true });
+    const endSwipe = () => {
+      if (!swiping) return;
+      swiping = false;
+      card.style.transition = '';
+      if (dx > 60) { card.style.transform = ''; dismiss(); }
+      else card.style.transform = '';
+    };
+    card.addEventListener('touchend', endSwipe);
+    card.addEventListener('touchcancel', endSwipe);
   }
 
   function getFocusedWindow() {

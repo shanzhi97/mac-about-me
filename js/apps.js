@@ -216,7 +216,7 @@ window.Apps = (function () {
       const el = WM.open({
         id: 'about-' + cfg.id, allowMulti: false, appName: '关于我',
         title: cfg.title, width: w, height: h, x, y,
-        onlyClose: true, className: 'about-win',
+        onlyClose: true, className: 'about-win' + (cfg.id === 'mbti' ? ' mbti-win' : ''),
         bodyEl: body, dockId: 'about',
         onClose: checkAboutAllClosed,
       });
@@ -480,7 +480,7 @@ window.Apps = (function () {
     const nw = 780, nh = 560;
     const nx = Math.round(Math.max(20, (window.innerWidth - nw) / 2 + 230));
     const ny = Math.round(Math.max(46, (window.innerHeight - nh) / 2 + 150));
-    WM.open({ id: 'notes', appName: '备忘录', title: '备忘录', width: nw, height: nh, x: nx, y: ny, bodyEl: app, dockId: 'notes' });
+    WM.open({ id: 'notes', appName: '备忘录', title: '备忘录', width: nw, height: nh, x: nx, y: ny, bodyEl: app, dockId: 'notes', className: 'notes-window' });
     selectNote(0);
     Dock.setRunning('notes', true);
   }
@@ -641,7 +641,7 @@ window.Apps = (function () {
     const sub = document.createElement('div');
     sub.className = 'wechat-sub'; sub.textContent = '打开微信，扫一扫';
     app.appendChild(sub);
-    WM.open({ id: 'wechat', appName: '微信', title: '微信', width: 340, height: 420, bodyEl: app, dockId: 'wechat',
+    WM.open({ id: 'wechat', appName: '微信', title: '微信', width: 340, height: 420, bodyEl: app, dockId: 'wechat', className: 'wechat-window',
       onClose: () => Dock.setRunning('wechat', false) });
     Dock.setRunning('wechat', true);
   }

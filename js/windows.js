@@ -33,6 +33,12 @@ window.WM = (function () {
       return st.el;
     }
 
+    // 移动端：桌面同时只保留一个窗口——打开新窗口前关闭其他所有窗口，
+    // 避免同 app 不同 id（不同人的关于我 / 不同文件夹 / 不同 md 文档）在小屏堆叠。
+    if (isMobile()) {
+      Array.from(windows.keys()).forEach((id) => close(id));
+    }
+
     const el = document.createElement('div');
     el.className = 'window opening' + (opts.className ? ' ' + opts.className : '');
     el.dataset.appName = opts.appName || opts.title || '';
@@ -148,11 +154,26 @@ window.WM = (function () {
     }
     function end() { dragging = false; document.body.style.userSelect = ''; }
 
+    // 移动端：整个窗口都可触摸拖拽；桌面端：仍只在顶部栏用鼠标拖拽
+    // 但需避开可交互元素（按钮/输入/链接）和可滚动内容，否则会破坏点击与滚动。
+    function canTouchDrag(target) {
+      if (target.closest('.win-header')) return true;
+      if (target.closest('a, button, input, textarea, select, [contenteditable="true"], .no-drag')) return false;
+      let node = target;
+      while (node && node !== el) {
+        if (node.scrollHeight - node.clientHeight > 2 && /auto|scroll/.test(getComputedStyle(node).overflowY)) return false;
+        node = node.parentElement;
+      }
+      return true;
+    }
+
     handle.addEventListener('mousedown', (e) => { start(e.clientX, e.clientY, e); if (dragging) e.preventDefault(); });
     window.addEventListener('mousemove', (e) => move(e.clientX, e.clientY));
     window.addEventListener('mouseup', end);
 
-    handle.addEventListener('touchstart', (e) => {
+    const touchTarget = isMobile() ? el : handle;
+    touchTarget.addEventListener('touchstart', (e) => {
+      if (touchTarget === el && !canTouchDrag(e.target)) return;
       const t = e.touches[0]; start(t.clientX, t.clientY, e);
     }, { passive: true });
     window.addEventListener('touchmove', (e) => {

@@ -907,20 +907,31 @@ html, body {
 
   /* 具体 app 的内部布局改为纵向排布，避免左右挤压 */
   .gb-app { flex-direction: column; }
-  /* 留言簿：窗口两边收窄更精致；顶图完整呈现（覆盖 JS 内联的 object-fit:cover） */
+  /* 留言簿：顶部照片做成整齐的封面横幅，铺满不留白；下方表单占主要空间 */
   .window.gb-window { width: 84vw !important; left: 8vw !important; }
-  .gb-left { width: 100%; height: auto; max-height: 150px; padding: 6px 0; }
-  .gb-left img {
-    width: auto !important; max-width: 100% !important;
-    height: auto !important; max-height: 138px !important;
-    object-fit: contain !important;
+  .gb-left {
+    width: 100%; height: 132px; flex: 0 0 132px;
+    padding: 0; overflow: hidden;
   }
-  .gb-right { padding: 16px 18px; gap: 10px; }
+  .gb-left img {
+    width: 100% !important; max-width: 100% !important;
+    height: 100% !important; max-height: none !important;
+    object-fit: cover !important; object-position: center 30%;
+    display: block;
+  }
+  .gb-right { flex: 1; padding: 18px 20px 20px; gap: 12px; }
   .gb-title { font-size: 17px; }
   .gb-field label { margin-bottom: 3px; }
   .gb-field textarea, .gb-field input { padding: 8px 10px; font-size: 13px; }
-  .gb-field textarea { min-height: 60px; }
+  .gb-field textarea { min-height: 72px; }
   .notes-side { width: 130px; }
+  /* 备忘录：移动端固定高度约屏幕 1/2 并垂直居中，切换左侧笔记时高度不变 */
+  .window.notes-window:not(.about-win) { height: 50dvh !important; max-height: calc(100dvh - 130px); }
+  /* 微信：左右收窄，更精致 */
+  .window.wechat-window:not(.about-win) { width: 76vw !important; left: 12vw !important; }
+  /* MBTI：窗口高度随内容自适应，消除底部留白 */
+  .window.mbti-win { height: auto !important; max-height: calc(100dvh - 130px); }
+  .window.mbti-win .mbti-game { height: auto; min-height: 0; justify-content: center; }
   /* 文件夹（访达）左侧边栏收窄，给内容让出空间 */
   .finder-side { width: 116px; padding: 8px 5px; }
   .finder-tab { padding: 6px 7px; font-size: 12.5px; gap: 6px; }
@@ -955,9 +966,17 @@ html, body {
   .launchpad-item .lp-ic svg { width: 62px; height: 62px; }
   .launchpad-item .lp-lbl { font-size: 12px; }
 
-  /* 通知卡片不超出屏幕 */
-  .notif-layer { top: 30px; right: 8px; left: 8px; }
-  .notif { width: auto; max-width: 100%; }
+  /* 通知卡片：靠右紧凑，按内容自适应，避免横撑整屏 */
+  .notif-layer { top: 30px; right: 10px; left: auto; align-items: flex-end; }
+  .notif {
+    width: auto; max-width: min(78vw, 300px);
+    padding: 10px 12px; border-radius: 14px; gap: 9px;
+  }
+  .notif-icon { width: 32px; height: 32px; font-size: 18px; border-radius: 8px; }
+  .notif-title { font-size: 13px; }
+  .notif-text { font-size: 12px; }
+  /* 移动端没有 hover：关闭按钮常显但更克制 */
+  .notif-close { opacity: 0.55; }
 
   /* 谷歌浏览器新标签页：Logo 与搜索框适度缩小，更符合移动端审美 */
   .chrome-home { padding-top: 72px; gap: 22px; }
@@ -983,6 +1002,8 @@ html, body {
   }
   /* 留言簿：小屏也两边收窄，避免被上面 96vw 覆盖 */
   .window.gb-window { width: 86vw !important; left: 7vw !important; }
+  /* 微信：小屏也收窄，避免被上面 96vw 覆盖 */
+  .window.wechat-window:not(.about-win) { width: 80vw !important; left: 10vw !important; }
   .win-header { height: 40px; }
   .notes-side { width: 108px; }
   .finder-side { width: 96px; padding: 6px 4px; }
