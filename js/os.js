@@ -1,0 +1,231 @@
+/**
+ * 系统主流程：开机动画 → 登录 → 桌面。
+ * 时钟、菜单栏、桌面图标、键盘快捷键。
+ */
+(function () {
+  const $ = (id) => document.getElementById(id);
+
+  // ---------- 开机音效（真实音频，浏览器禁止自动播放时延到首次交互） ----------
+  function playBootSound() {
+    const src = window.OS_CONFIG.bootSound;
+    if (!src) return;
+    const audio = new Audio(src);
+    audio.volume = 0.6;
+    const p = audio.play();
+    if (!p || !p.catch) return;
+    p.catch(() => {
+      const once = () => {
+        audio.play().catch(() => {});
+        document.removeEventListener('pointerdown', once);
+        document.removeEventListener('keydown', once);
+      };
+      document.addEventListener('pointerdown', once);
+      document.addEventListener('keydown', once);
+    });
+  }
+
+  // ---------- 时钟 ----------
+  const WEEK = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
+  function fmtLoginDate(d) { return `${WEEK[d.getDay()]} ${d.getMonth() + 1}月${d.getDate()}日`; }
+  function fmtLoginTime(d) { return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; }
+  function fmtMenuClock(d) {
+    return `${d.getMonth() + 1}月${d.getDate()}日 ${WEEK[d.getDay()]} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  }
+  function tick() {
+    const d = new Date();
+    const ld = $('login-date'), lt = $('login-time'), mc = $('menu-clock');
+    if (ld) ld.textContent = fmtLoginDate(d);
+    if (lt) lt.textContent = fmtLoginTime(d);
+    if (mc) mc.textContent = fmtMenuClock(d);
+  }
+  setInterval(tick, 1000);
+  tick();
+
+  // ---------- 启动流程 ----------
+  // 预热桌面所需图片：dock 图标、桌面图标、壁纸。开机进度条阶段并行下载，
+  // 登录进入桌面时已在缓存中，避免图标 pop-in。
+  const _preloadCache = [];
+  function preloadAssets() {
+    if (_preloadCache.length) return; // 只跑一次
+    const cfg = window.OS_CONFIG || {};
+    const urls = new Set(['assets/img/wallpaper.jpg']);
+    (cfg.dockItems || []).forEach((it) => { if (it.image) urls.add(it.image); });
+    (cfg.desktopItems || []).forEach((it) => { if (it.image) urls.add(it.image); });
+    urls.forEach((src) => {
+      const img = new Image();
+      img.src = src;
+      _preloadCache.push(img); // 持有引用防止被 GC 中断下载
+    });
+  }
+
+  function boot() {
+    const bar = document.querySelector('.boot-progress-bar');
+    const dur = 1300 + Math.random() * 300; // 1.3–1.6s，更利落
+    playBootSound();
+    preloadAssets(); // 进度条阶段预热图标/壁纸，桌面一出现即就位，无 pop-in
+    requestAnimationFrame(() => {
+      bar.style.transition = `width ${dur}ms cubic-bezier(0.22,1,0.36,1)`;
+      bar.style.width = '100%';
+    });
+    setTimeout(() => {
+      const b = $('boot-screen');
+      b.style.opacity = '0';
+      setTimeout(() => { b.classList.add('hidden'); showLogin(); }, 420);
+    }, dur + 120);
+  }
+
+  // ---------- 登录 ----------
+  function showLogin() {
+    $('login-screen').classList.remove('hidden');
+    tick();
+    const form = $('login-form');
+    const pwd = $('login-password');
+    const hint = $('login-hint');
+    pwd.focus();
+    let unlocked = false;
+
+    function tryUnlock() {
+      if (unlocked) return;
+      if (pwd.value === window.OS_CONFIG.auth.password) {
+        unlocked = true;
+        enterDesktop();
+      } else {
+        pwd.classList.add('shake');
+        hint.textContent = '密码不对哦，提示：facai';
+        setTimeout(() => pwd.classList.remove('shake'), 460);
+        pwd.value = '';
+      }
+    }
+    form.addEventListener('submit', (e) => { e.preventDefault(); tryUnlock(); });
+    // 输入正确后，点击任意区域也可进入
+    $('login-screen').addEventListener('click', () => {
+      if (!unlocked && pwd.value === window.OS_CONFIG.auth.password) tryUnlock();
+    });
+  }
+
+  function enterDesktop() {
+    const login = $('login-screen');
+    login.style.transition = 'opacity 0.5s ease';
+    login.style.opacity = '0';
+    setTimeout(() => {
+      login.classList.add('hidden');
+      $('desktop-screen').classList.remove('hidden');
+      initDesktop();
+    }, 500);
+  }
+
+  // ---------- 桌面 ----------
+  function initDesktop() {
+    renderDesktopIcons();
+    Dock.render();
+    tick();
+
+    $('close-all-btn').addEventListener('click', () => WM.closeAll());
+    // 只要有任意窗口打开，就显示「一键关闭所有窗口」按钮
+    WM.onChange(() => $('close-all-btn').classList.toggle('hidden', WM.windows.size === 0));
+
+    // 点击桌面空白取消选中
+    $('desktop-screen').addEventListener('mousedown', (e) => {
+      if (e.target.closest('.desk-icon') || e.target.closest('.window') || e.target.closest('.dock') || e.target.closest('.menu-bar')) return;
+      document.querySelectorAll('.desk-icon.selected').forEach((i) => i.classList.remove('selected'));
+      $('menu-app-name').textContent = '访达';
+    });
+
+    // 键盘快捷键：Esc / ⌘W 关闭聚焦窗口
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'w')) {
+        const focused = getFocusedWindow();
+        if (focused) { e.preventDefault(); WM.close(focused); }
+      }
+    });
+
+    // 按当前时间段弹出问候通知
+    showTimeNotif();
+  }
+
+  function timeGreeting(h) {
+    // 22:00–04:00 深夜
+    if (h >= 22 || h < 4) return { icon: '🌙', text: '这么晚还不睡？' };
+    // 04:00–09:00 清晨
+    if (h < 9) return { icon: '🌅', text: '起这么早？' };
+    // 09:00–12:00 与 14:00–18:00 工作时段
+    if ((h >= 9 && h < 12) || (h >= 14 && h < 18)) return { icon: '💼', text: '好好工作，不要摸鱼！' };
+    // 12:00–14:00 与 18:00–20:00 饭点
+    if ((h >= 12 && h < 14) || (h >= 18 && h < 20)) return { icon: '🍚', text: '该吃饭了哈' };
+    // 20:00–22:00 下班
+    return { icon: '🛋️', text: '这是下班了？' };
+  }
+
+  function showTimeNotif() {
+    const layer = $('notif-layer');
+    if (!layer) return;
+
+    const g = timeGreeting(new Date().getHours());
+    const card = document.createElement('div');
+    card.className = 'notif';
+    card.innerHTML =
+      '<div class="notif-icon"></div>' +
+      '<div class="notif-body">' +
+        '<div class="notif-title">系统提醒</div>' +
+        '<div class="notif-text"></div>' +
+      '</div>' +
+      '<button class="notif-close" aria-label="关闭">✕</button>';
+    card.querySelector('.notif-icon').textContent = g.icon;
+    card.querySelector('.notif-text').textContent = g.text;
+    layer.appendChild(card);
+
+    // 入场动画
+    requestAnimationFrame(() => card.classList.add('show'));
+
+    const dismiss = () => {
+      card.classList.remove('show');
+      card.classList.add('hide');
+      setTimeout(() => card.remove(), 450);
+    };
+    card.querySelector('.notif-close').addEventListener('click', dismiss);
+  }
+
+  function getFocusedWindow() {
+    let top = null, topZ = -1;
+    WM.windows.forEach((st, id) => {
+      if (st.minimized || st.el.style.display === 'none') return;
+      const z = parseInt(st.el.style.zIndex || 0, 10);
+      if (z > topZ) { topZ = z; top = id; }
+    });
+    return top;
+  }
+
+  function renderDesktopIcons() {
+    const wrap = $('desktop-icons');
+    wrap.innerHTML = '';
+    window.OS_CONFIG.desktopItems.forEach((item) => {
+      const el = document.createElement('div');
+      el.className = 'desk-icon';
+      el.tabIndex = 0;
+      // 配置了 image 用真实图标 PNG，否则用内置 SVG
+      const icon = item.image
+        ? `<img src="${item.image}" alt="${item.name}" />`
+        : (Icons[item.icon] || Icons.folder);
+      el.innerHTML = `<div class="ic">${icon}</div><div class="lbl">${item.name}</div>`;
+      el.addEventListener('click', (e) => {
+        e.stopPropagation();
+        document.querySelectorAll('.desk-icon.selected').forEach((i) => i.classList.remove('selected'));
+        el.classList.add('selected');
+      });
+      el.addEventListener('dblclick', () => Apps.openDesktopItem(item));
+      wrap.appendChild(el);
+    });
+  }
+
+  // 移动端：桌面图标单击即打开（无双击）
+  if (window.matchMedia('(max-width: 1023px)').matches) {
+    document.addEventListener('click', (e) => {
+      const icon = e.target.closest('.desk-icon');
+      if (!icon) return;
+    });
+  }
+
+  // 启动
+  window.addEventListener('DOMContentLoaded', boot);
+  if (document.readyState !== 'loading') boot();
+})();
