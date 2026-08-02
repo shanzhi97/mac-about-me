@@ -101,7 +101,21 @@ window.WM = (function () {
       toggleMax(state);
     });
 
-    if (!isMobile()) enableDrag(el, header, () => state.maximized);
+    // 移动端「散落型」窗口（关于我、小红书图窗）初始自由散落；其余先按 CSS 固定居中布局。
+    // 但所有窗口均可通过顶部栏拖动。
+    const floating = /about-win|xhs-window/.test(opts.className || '');
+    enableDrag(el, header, () => state.maximized);
+
+    // 移动端：非散落型窗口，在屏幕可用区域内垂直居中（宽度已由 CSS 固定为居中的 94vw）
+    if (isMobile() && !floating) {
+      requestAnimationFrame(() => {
+        const topBar = 34, dockH = 120;
+        const avail = window.innerHeight - topBar - dockH;
+        const eh = el.offsetHeight;
+        const ny = Math.max(topBar, topBar + (avail - eh) / 2);
+        el.style.setProperty('top', ny + 'px', 'important');
+      });
+    }
 
     emitChange();
     return el;
@@ -109,26 +123,46 @@ window.WM = (function () {
 
   function enableDrag(el, handle, isMaxed) {
     let sx, sy, ox, oy, dragging = false;
-    handle.addEventListener('mousedown', (e) => {
+    function start(cx, cy, e) {
       if (e.target.closest('.tl')) return;
       if (isMaxed()) return;
       dragging = true;
-      sx = e.clientX; sy = e.clientY;
-      ox = parseFloat(el.style.left); oy = parseFloat(el.style.top);
+      sx = cx; sy = cy;
+      // 用实际渲染位置作为拖拽起点：移动端窗口位置由 CSS !important 决定，
+      // 与内联 style.left/top 可能不一致，直接读 rect 可避免第一次拖动跳位。
+      const r = el.getBoundingClientRect();
+      ox = r.left;
+      oy = r.top;
       document.body.style.userSelect = 'none';
-      e.preventDefault();
-    });
-    window.addEventListener('mousemove', (e) => {
+    }
+    function move(cx, cy) {
       if (!dragging) return;
-      let nx = ox + (e.clientX - sx);
-      let ny = oy + (e.clientY - sy);
+      let nx = ox + (cx - sx);
+      let ny = oy + (cy - sy);
       ny = Math.max(26, ny);
       nx = Math.min(Math.max(-el.offsetWidth + 80, nx), window.innerWidth - 80);
       ny = Math.min(ny, window.innerHeight - 40);
-      el.style.left = nx + 'px';
-      el.style.top = ny + 'px';
-    });
-    window.addEventListener('mouseup', () => { dragging = false; document.body.style.userSelect = ''; });
+      // 移动端窗口位置可能带 !important，用 setProperty 覆盖
+      el.style.setProperty('left', nx + 'px', 'important');
+      el.style.setProperty('top', ny + 'px', 'important');
+    }
+    function end() { dragging = false; document.body.style.userSelect = ''; }
+
+    handle.addEventListener('mousedown', (e) => { start(e.clientX, e.clientY, e); if (dragging) e.preventDefault(); });
+    window.addEventListener('mousemove', (e) => move(e.clientX, e.clientY));
+    window.addEventListener('mouseup', end);
+
+    handle.addEventListener('touchstart', (e) => {
+      const t = e.touches[0]; start(t.clientX, t.clientY, e);
+    }, { passive: true });
+    window.addEventListener('touchmove', (e) => {
+      if (!dragging) return;
+      const t = e.touches[0];
+      move(t.clientX, t.clientY);
+      e.preventDefault();
+    }, { passive: false });
+    window.addEventListener('touchend', end);
+    window.addEventListener('touchcancel', end);
   }
 
   function close(id) {

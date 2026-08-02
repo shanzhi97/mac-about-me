@@ -31,7 +31,10 @@
   function fmtLoginDate(d) { return `${WEEK[d.getDay()]} ${d.getMonth() + 1}月${d.getDate()}日`; }
   function fmtLoginTime(d) { return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; }
   function fmtMenuClock(d) {
-    return `${d.getMonth() + 1}月${d.getDate()}日 ${WEEK[d.getDay()]} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    const hm = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    // 移动端空间有限：省略星期，只保留月日 + 时间
+    if (window.innerWidth < 1024) return `${d.getMonth() + 1}月${d.getDate()}日 ${hm}`;
+    return `${d.getMonth() + 1}月${d.getDate()}日 ${WEEK[d.getDay()]} ${hm}`;
   }
   function tick() {
     const d = new Date();
@@ -141,8 +144,42 @@
       }
     });
 
+    // 窄屏顶部菜单栏放不下：支持左右拖动查看
+    enableMenuBarDrag($('menu-bar'));
+
     // 按当前时间段弹出问候通知
     showTimeNotif();
+  }
+
+  // 顶部菜单栏横向拖动：触摸端交给原生惯性滚动，鼠标端支持按住拖；
+  // 首次进入若内容溢出，轻微来回滑一下提示可横拖。
+  function enableMenuBarDrag(bar) {
+    if (!bar) return;
+    let startX = 0, startScroll = 0, dragging = false;
+
+    bar.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'touch') return;
+      if (bar.scrollWidth <= bar.clientWidth) return;
+      dragging = true;
+      startX = e.clientX;
+      startScroll = bar.scrollLeft;
+      bar.classList.add('dragging');
+      bar.setPointerCapture(e.pointerId);
+    });
+    bar.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      bar.scrollLeft = startScroll - (e.clientX - startX);
+    });
+    const stop = () => { dragging = false; bar.classList.remove('dragging'); };
+    bar.addEventListener('pointerup', stop);
+    bar.addEventListener('pointercancel', stop);
+
+    if (bar.scrollWidth > bar.clientWidth) {
+      setTimeout(() => {
+        bar.scrollTo({ left: bar.scrollWidth, behavior: 'smooth' });
+        setTimeout(() => bar.scrollTo({ left: 0, behavior: 'smooth' }), 700);
+      }, 600);
+    }
   }
 
   function timeGreeting(h) {

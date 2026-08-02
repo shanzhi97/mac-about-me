@@ -181,10 +181,19 @@ window.Apps = (function () {
     const vw = window.innerWidth, vh = window.innerHeight;
     const small = vw < 1024;
     const topBar = 34, dockH = 120;
+    // 移动端：把所有关于我窗口等比缩小，让它们仍能散落堆叠（大大小小）而不是竖排平铺
+    const MAX_ABOUT_W = 466; // 最宽的关于我窗口（rocky）
+    const scale = small ? Math.min(1, (vw * 0.72) / MAX_ABOUT_W) : 1;
 
     wins.forEach((cfg) => {
       const L = ABOUT_LAYOUT[cfg.id] || ABOUT_FALLBACK;
-      const w = L.w, h = L.h;
+      const w = Math.round(L.w * scale);
+      let h = Math.round(L.h * scale);
+      // MBTI 窗口内容较高，等比缩小后宽度变窄导致内容换行、被裁切；
+      // 移动端给它更充足的高度，保证答题/结果页都能完整呈现
+      if (small && cfg.id === 'mbti') {
+        h = Math.min(Math.round(vh - topBar - dockH - 8), 440);
+      }
       const availX = Math.max(0, vw - w);
       const availY = Math.max(0, vh - topBar - dockH - h);
       const x = Math.round(availX * L.fx);
@@ -211,8 +220,8 @@ window.Apps = (function () {
         bodyEl: body, dockId: 'about',
         onClose: checkAboutAllClosed,
       });
-      // 轻微旋转（移动端保持规整）；开机动画结束后再应用，避免与缩放动画冲突
-      if (el && !small && L.rot) {
+      // 轻微旋转，营造随手散落堆叠的手感（移动端同样应用）；开机动画结束后再应用，避免与缩放动画冲突
+      if (el && L.rot) {
         setTimeout(() => { el.style.transform = `rotate(${L.rot}deg)`; }, 300);
       }
     });
@@ -374,10 +383,14 @@ window.Apps = (function () {
       body.title = '点击打开：' + (cfg.title || '小红书');
       body.addEventListener('click', () => window.open(cfg.url, '_blank', 'noopener'));
     }
+    // 移动端等比缩小，保持与「关于我」窗口一致的散落＋可拖拽手感
+    const baseW = cfg.w || 300, baseH = cfg.h || 380;
+    const scale = window.innerWidth < 1024 ? Math.min(1, (window.innerWidth * 0.6) / baseW) : 1;
     WM.open({
       id: 'xhs-image', allowMulti: false, appName: '预览',
-      title: cfg.title || '小红书', width: cfg.w || 300, height: cfg.h || 380,
-      bodyEl: body, onlyClose: true,
+      title: cfg.title || '小红书',
+      width: Math.round(baseW * scale), height: Math.round(baseH * scale),
+      bodyEl: body, onlyClose: true, className: 'xhs-window',
     });
   }
 
@@ -558,7 +571,7 @@ window.Apps = (function () {
       </div>`;
     app.appendChild(left); app.appendChild(right);
 
-    WM.open({ id: 'guestbook', appName: '留言簿', title: '留言簿', width: 700, height: 460, bodyEl: app, dockId: 'guestbook',
+    WM.open({ id: 'guestbook', appName: '留言簿', title: '留言簿', width: 700, height: 460, bodyEl: app, dockId: 'guestbook', className: 'gb-window',
       onClose: () => Dock.setRunning('guestbook', false) });
     Dock.setRunning('guestbook', true);
 
@@ -847,6 +860,14 @@ window.Apps = (function () {
   }
 
   // 文件列表（含表头），f.file 可点击打开
+  // 触摸设备（移动端）双击不可靠：双击会触发缩放而非 dblclick，
+  // 因此在粗指针设备上补充单击(tap)即可打开，桌面端保持双击习惯。
+  const IS_TOUCH = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+  function bindOpen(el, fn) {
+    el.addEventListener('dblclick', fn);
+    if (IS_TOUCH) el.addEventListener('click', fn);
+  }
+
   function finderFileList(files) {
     const list = document.createElement('div');
     list.className = 'finder-list';
@@ -860,13 +881,13 @@ window.Apps = (function () {
       row.innerHTML = `<span class="fic">${icon}</span><span class="fn">${esc(f.name)}</span><span class="fd">${FILE_MTIME}</span><span class="fs">${sizeText}</span><span class="fk">${fileKind(f.name, isFolder)}</span>`;
       if (f.file) {
         row.classList.add('openable');
-        row.title = '双击打开：' + f.name;
-        row.addEventListener('dblclick', () => window.open(f.file, '_blank', 'noopener'));
+        row.title = (IS_TOUCH ? '点按打开：' : '双击打开：') + f.name;
+        bindOpen(row, () => window.open(f.file, '_blank', 'noopener'));
       } else if (f.open) {
         row.classList.add('openable');
-        row.addEventListener('dblclick', f.open);
+        bindOpen(row, f.open);
       } else {
-        row.addEventListener('dblclick', () => WM.alert('无法打开', '这份还只在我的硬盘里。', '📄'));
+        bindOpen(row, () => WM.alert('无法打开', '这份还只在我的硬盘里。', '📄'));
       }
       list.appendChild(row);
     });
@@ -885,7 +906,7 @@ window.Apps = (function () {
         ? `<img src="${item.image}" alt="${item.name}">`
         : (Icons[item.icon] || Icons.finder);
       cell.innerHTML = `<div class="fac-ic">${icon}</div><div class="fac-lbl">${esc(item.name)}</div>`;
-      cell.addEventListener('dblclick', () => openDockItem(item));
+      bindOpen(cell, () => openDockItem(item));
       grid.appendChild(cell);
     });
     return grid;

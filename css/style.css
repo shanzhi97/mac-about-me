@@ -191,8 +191,11 @@ html, body {
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.32);
 }
 .dock-item {
-  position: relative; width: 54px; height: 54px;
-  display: flex; align-items: flex-end; justify-content: center;
+  /* --dock-slot 为图标槽位尺寸，各断点只覆盖它，所有图标随之等比统一 */
+  --dock-slot: 54px;
+  /* 用 aspect-ratio 保证窄屏被 flex 压缩时仍是正方形，不会变成高矮不一的竖长条 */
+  position: relative; width: var(--dock-slot); height: auto; aspect-ratio: 1;
+  display: flex; align-items: center; justify-content: center;
   cursor: pointer;
   transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
   transform-origin: bottom center;
@@ -200,13 +203,15 @@ html, body {
 }
 /* 磁性放大跟随期间关闭过渡，让缩放实时跟手；离开后恢复过渡平滑归位 */
 .dock.magnifying .dock-item { transition: none; }
-.dock-item .dock-ic { width: 52px; height: 52px; border-radius: 12px; display:block; }
-/* 真实图标 PNG 自带圆角与留白，不再裁切 */
-.dock-item img.dock-ic { border-radius: 0; object-fit: contain; }
-/* 满铺方块图标（拖延症 JPG + MBTI SVG）自带背景填满整块，比带透明留白的 PNG 图标显大；统一缩到 46px，底部对齐保持高度一致 */
+/* PNG 图标已归一化为「主体占画布 88% 且居中」，直接铺满槽位即等大等高 */
+.dock-item .dock-ic { width: 100%; height: 100%; display: block; }
+.dock-item img.dock-ic { object-fit: contain; }
+/* 满铺方块图标（拖延症 JPG + MBTI SVG）无透明留白，缩到 88% 与归一化后的 PNG 主体等大 */
 .dock-item img.dock-ic[src$=".jpg"],
-.dock-item svg.dock-ic { width: 46px; height: 46px; }
-.dock-item img.dock-ic[src$=".jpg"] { border-radius: 12px; }
+.dock-item svg.dock-ic {
+  width: 88%; height: 88%;
+  border-radius: calc(var(--dock-slot) * 0.22);
+}
 .dock-item .dock-tip {
   position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%) translateY(-8px);
   background: rgba(50,50,52,0.55); color: rgba(255,255,255,0.95); font-size: 10.5px; font-weight: 500;
@@ -223,7 +228,7 @@ html, body {
   background: rgba(255,255,255,0.9); opacity: 0;
 }
 .dock-item.running .dock-dot { opacity: 1; }
-.dock-sep { width: 1px; height: 44px; background: rgba(255,255,255,0.35); margin: 0 2px; align-self: center; }
+.dock-sep { flex: 0 0 auto; width: 1px; height: 44px; background: rgba(255,255,255,0.35); margin: 0 2px; align-self: center; }
 
 /* ============ 窗口系统 ============ */
 .window-layer { position: absolute; inset: 0; pointer-events: none; z-index: 100; }
@@ -699,7 +704,7 @@ html, body {
 
 /* ============ MBTI 赌局 — 赌场霓虹风格 ============ */
 .mbti-game {
-  height: 100%; display: flex; flex-direction: column;
+  height: 100%; min-height: 300px; display: flex; flex-direction: column;
   align-items: center; justify-content: flex-start;
   background: linear-gradient(160deg, #0d0221 0%, #1a0533 40%, #0d0221 100%);
   padding: 18px 20px 12px; gap: 10px; overflow: hidden;
@@ -784,6 +789,9 @@ html, body {
 .mbti-reveal {
   display: flex; flex-direction: column; align-items: center;
   justify-content: center; gap: 10px; height: 100%;
+  /* 移动端窗口高度为 auto，height:100% 会退化成内容高度导致提示贴顶；
+     用 flex 伸展吃掉剩余空间，保证胜/负提示在窗口内垂直居中 */
+  flex: 1 1 auto; align-self: stretch; min-height: 0;
   animation: revealPop 0.4s cubic-bezier(0.175,0.885,0.32,1.275);
 }
 @keyframes revealPop { from { transform: scale(0.5); opacity: 0; } to { transform: scale(1); opacity: 1; } }
@@ -853,22 +861,44 @@ html, body {
 
 .mobile-note { display: none; }
 @media (max-width: 1023px) {
+  /* 顶部栏：菜单项全部保留，改为横向可滑动/可拖动，滑到右侧看状态图标与时钟 */
+  .menu-bar {
+    padding: 0 8px;
+    justify-content: flex-start;
+    overflow-x: auto; overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-x;
+    scrollbar-width: none;
+  }
+  .menu-bar::-webkit-scrollbar { display: none; }
+  .menu-left, .menu-right { gap: 3px; flex: 0 0 auto; }
+  .menu-right { margin-left: auto; padding-left: 10px; }
+  .menu-item, .menu-status, .menu-clock, .menu-app-name { white-space: nowrap; }
+  .menu-bar.dragging { cursor: grabbing; }
+
   /* 桌面图标：给底部 dock 留足空间，图标缩小防止溢出 */
   .desktop-icons { top: 30px; bottom: 108px; }
-  .desk-icon { width: 76px; }
+  .desk-icon { width: 84px; }
   .desk-icon .ic { width: 46px; height: 46px; }
+  /* 名称一行至少容纳 4 个汉字，避免逐字竖排 */
+  .desk-icon .lbl { font-size: 12px; min-width: calc(4em + 8px); box-sizing: border-box; }
 
-  /* Dock：横向可滚动，图标缩小 */
-  .dock { max-width: 96vw; overflow-x: auto; }
-  .dock-item { width: 46px; height: 46px; }
+  /* Dock：整体等比缩小，槽位由 --dock-slot 统一控制，图标随之等大等高 */
+  .dock {
+    max-width: 96vw; overflow-x: auto; gap: 4px; padding: 5px 7px; border-radius: 17px;
+    scrollbar-width: none;
+  }
+  .dock::-webkit-scrollbar { display: none; }
+  .dock-item { --dock-slot: 46px; }
+  .dock-sep { height: 38px; }
 
-  /* 窗口：占满可用宽度，内部滚动，绝不溢出屏幕 */
-  .window {
-    left: 3vw !important; right: 3vw; top: 34px !important;
+  /* 窗口：占满可用宽度，内部滚动，绝不溢出屏幕（关于我 / 小红书图窗除外，保持散落堆叠且可拖动） */
+  /* top 交由 JS 计算以实现设备屏幕垂直居中 */
+  .window:not(.about-win):not(.xhs-window) {
+    left: 3vw !important; right: 3vw;
     width: 94vw !important; height: auto !important;
     max-height: calc(100dvh - 130px);
   }
-  .window.about-win { position: relative !important; }
   .win-body {
     overflow: auto;
     -webkit-overflow-scrolling: touch;
@@ -877,12 +907,62 @@ html, body {
 
   /* 具体 app 的内部布局改为纵向排布，避免左右挤压 */
   .gb-app { flex-direction: column; }
-  .gb-left { width: 100%; height: 120px; }
+  /* 留言簿：窗口两边收窄更精致；顶图完整呈现（覆盖 JS 内联的 object-fit:cover） */
+  .window.gb-window { width: 84vw !important; left: 8vw !important; }
+  .gb-left { width: 100%; height: auto; max-height: 150px; padding: 6px 0; }
+  .gb-left img {
+    width: auto !important; max-width: 100% !important;
+    height: auto !important; max-height: 138px !important;
+    object-fit: contain !important;
+  }
+  .gb-right { padding: 16px 18px; gap: 10px; }
+  .gb-title { font-size: 17px; }
+  .gb-field label { margin-bottom: 3px; }
+  .gb-field textarea, .gb-field input { padding: 8px 10px; font-size: 13px; }
+  .gb-field textarea { min-height: 60px; }
   .notes-side { width: 130px; }
+  /* 文件夹（访达）左侧边栏收窄，给内容让出空间 */
+  .finder-side { width: 116px; padding: 8px 5px; }
+  .finder-tab { padding: 6px 7px; font-size: 12.5px; gap: 6px; }
+  /* 隐藏“修改日期/种类”列——它们的固定宽度会撑出横向滚动，导致右滑露出灰色空白 */
+  .finder-list-head .fd, .finder-row .fd,
+  .finder-list-head .fk, .finder-row .fk { display: none; }
+  .finder-list-head .fs, .finder-row .fs { width: 58px; }
+  /* 彻底禁止横向滚动，消除右侧灰边 */
+  .finder-main, .finder-list, .finder-win, .finder-body, .finder-app { overflow-x: hidden; }
+  .finder-list-head, .finder-row { padding-left: 12px; padding-right: 12px; }
+
+  /* 废纸篓：同访达处理。固定宽度的“修改日期/种类”列会把名称列挤到近 0 宽，导致“名称”逐字竖排 */
+  .trash-list-head .fd, .trash-row .fd,
+  .trash-list-head .fk, .trash-row .fk { display: none; }
+  .trash-list-head .fs, .trash-row .fs { width: 58px; }
+  .trash-list-head .fn { white-space: nowrap; }
+  .trash-app, .trash-list { overflow-x: hidden; }
+  .trash-list-head, .trash-row { padding-left: 12px; padding-right: 12px; }
+  .trash-head { padding: 12px 14px; }
+
+  /* 一键关闭所有窗口：移动端下移贴近 dock，减少占用中部空间 */
+  .close-all-btn { bottom: 68px; padding: 6px 14px; font-size: 12px; }
+
+  /* 启动台：改用网格（九宫格）铺满屏幕，图标缩小 */
+  .launchpad-mask { padding: 40px 16px; }
+  .launchpad-grid {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 22px 8px; width: 100%; max-width: 460px; justify-content: stretch;
+  }
+  .launchpad-item .lp-ic,
+  .launchpad-item .lp-ic img,
+  .launchpad-item .lp-ic svg { width: 62px; height: 62px; }
+  .launchpad-item .lp-lbl { font-size: 12px; }
 
   /* 通知卡片不超出屏幕 */
   .notif-layer { top: 30px; right: 8px; left: 8px; }
   .notif { width: auto; max-width: 100%; }
+
+  /* 谷歌浏览器新标签页：Logo 与搜索框适度缩小，更符合移动端审美 */
+  .chrome-home { padding-top: 72px; gap: 22px; }
+  .g-logo { font-size: 56px; letter-spacing: -1.5px; }
+  .g-search { height: 44px; }
 
   .login-time { font-size: 68px; }
 }
@@ -890,15 +970,29 @@ html, body {
 /* 更小的手机屏（竖屏 iPhone 等） */
 @media (max-width: 640px) {
   .desktop-icons { top: 28px; bottom: 96px; }
-  .desk-icon { width: 64px; font-size: 11px; }
+  .desk-icon { width: 76px; }
   .desk-icon .ic { width: 42px; height: 42px; }
-  .dock-item { width: 42px; height: 42px; }
-  .window {
+  .desk-icon .lbl { font-size: 11.5px; }
+  .dock { gap: 3px; padding: 4px 6px; }
+  .dock-item { --dock-slot: 42px; }
+  .dock-sep { height: 34px; }
+  .window:not(.about-win):not(.xhs-window) {
     left: 2vw !important; right: 2vw;
     width: 96vw !important;
     max-height: calc(100dvh - 116px);
   }
+  /* 留言簿：小屏也两边收窄，避免被上面 96vw 覆盖 */
+  .window.gb-window { width: 86vw !important; left: 7vw !important; }
   .win-header { height: 40px; }
   .notes-side { width: 108px; }
+  .finder-side { width: 96px; padding: 6px 4px; }
+  .launchpad-grid { gap: 18px 6px; max-width: 360px; }
+  .launchpad-item .lp-ic,
+  .launchpad-item .lp-ic img,
+  .launchpad-item .lp-ic svg { width: 58px; height: 58px; }
+  /* 谷歌浏览器：小屏进一步收敛 Logo 与搜索框 */
+  .chrome-home { padding-top: 60px; gap: 18px; }
+  .g-logo { font-size: 46px; }
+  .g-search { height: 42px; }
   .login-time { font-size: 52px; }
 }
