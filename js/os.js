@@ -7,25 +7,6 @@
   const isTouch = () => window.matchMedia('(max-width: 1023px)').matches
     || ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 
-  // ---------- 开机音效（真实音频，浏览器禁止自动播放时延到首次交互） ----------
-  function playBootSound() {
-    const src = window.OS_CONFIG.bootSound;
-    if (!src) return;
-    const audio = new Audio(src);
-    audio.volume = 0.6;
-    const p = audio.play();
-    if (!p || !p.catch) return;
-    p.catch(() => {
-      const once = () => {
-        audio.play().catch(() => {});
-        document.removeEventListener('pointerdown', once);
-        document.removeEventListener('keydown', once);
-      };
-      document.addEventListener('pointerdown', once);
-      document.addEventListener('keydown', once);
-    });
-  }
-
   // ---------- 时钟 ----------
   const WEEK = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
   function fmtLoginDate(d) { return `${WEEK[d.getDay()]} ${d.getMonth() + 1}月${d.getDate()}日`; }
@@ -66,7 +47,6 @@
   function boot() {
     const bar = document.querySelector('.boot-progress-bar');
     const dur = 1300 + Math.random() * 300; // 1.3–1.6s，更利落
-    playBootSound();
     preloadAssets(); // 进度条阶段预热图标/壁纸，桌面一出现即就位，无 pop-in
     requestAnimationFrame(() => {
       bar.style.transition = `width ${dur}ms cubic-bezier(0.22,1,0.36,1)`;

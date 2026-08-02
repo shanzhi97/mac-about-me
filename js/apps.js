@@ -180,24 +180,38 @@ window.Apps = (function () {
     const wins = C().aboutWindows;
     const vw = window.innerWidth, vh = window.innerHeight;
     const small = vw < 1024;
-    const topBar = 34, dockH = 120;
+    // 真实测量顶栏与 dock，避免写死值在移动端与实际布局脱节导致窗口被裁
+    const menuBarEl = document.getElementById('menu-bar');
+    const dockWrapEl = document.querySelector('.dock-wrap');
+    const menuBarH = menuBarEl ? Math.round(menuBarEl.getBoundingClientRect().height) : 34;
+    const dockTop = dockWrapEl ? Math.round(dockWrapEl.getBoundingClientRect().top) : (vh - 120);
+    const availH = Math.max(160, dockTop - menuBarH);
+    // 旋转 ±1.4°~2.6° 会让窗口一角略微外扩，留一点余量兜住
+    const marginX = small ? 6 : 0;
+    const marginY = small ? 6 : 0;
     // 移动端：把所有关于我窗口等比缩小，让它们仍能散落堆叠（大大小小）而不是竖排平铺
     const MAX_ABOUT_W = 466; // 最宽的关于我窗口（rocky）
     const scale = small ? Math.min(1, (vw * 0.72) / MAX_ABOUT_W) : 1;
 
     wins.forEach((cfg) => {
       const L = ABOUT_LAYOUT[cfg.id] || ABOUT_FALLBACK;
-      const w = Math.round(L.w * scale);
+      let w = Math.round(L.w * scale);
       let h = Math.round(L.h * scale);
       // MBTI 窗口内容较高，等比缩小后宽度变窄导致内容换行、被裁切；
       // 移动端给它更充足的高度，保证答题/结果页都能完整呈现
       if (small && cfg.id === 'mbti') {
-        h = Math.min(Math.round(vh - topBar - dockH - 8), 440);
+        h = Math.min(availH - 8, 440);
       }
-      const availX = Math.max(0, vw - w);
-      const availY = Math.max(0, vh - topBar - dockH - h);
-      const x = Math.round(availX * L.fx);
-      const y = Math.round(topBar + availY * L.fy);
+      // 收敛窗口尺寸：绝不超过可用宽/高，超出的部分交给 .win-body 内部滚动
+      w = Math.min(w, vw - marginX * 2);
+      h = Math.min(h, availH - marginY * 2);
+      const availX = Math.max(0, vw - w - marginX * 2);
+      const availY = Math.max(0, availH - h - marginY * 2);
+      let x = Math.round(marginX + availX * L.fx);
+      let y = Math.round(menuBarH + marginY + availY * L.fy);
+      // 二次 clamp 兜底，保证旋转前的外框完全落在 [menuBarH, dockTop] 区间
+      x = Math.max(marginX, Math.min(x, vw - w - marginX));
+      y = Math.max(menuBarH + marginY, Math.min(y, dockTop - h - marginY));
 
       const body = document.createElement('div');
       if (cfg.render === 'process') body.appendChild(buildProcess(cfg));

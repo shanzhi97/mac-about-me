@@ -10,9 +10,6 @@ window.OS_CONFIG = {
     hint: '请输入密码 facai',
   },
 
-  // 开机音效
-  bootSound: 'assets/audio/boot.mp3',
-
   // 桌面图标（按 mac 规范从右侧列开始排布）
   desktopItems: [
     {

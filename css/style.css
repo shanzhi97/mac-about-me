@@ -272,6 +272,9 @@ html, body {
 /* 关于我：散落窗口的轻微旋转平滑过渡；hover 时回正便于阅读 */
 .window.about-win { transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1); }
 .window.about-win:hover { transform: rotate(0deg) !important; }
+/* MBTI：内容容器铺满窗口 body，消除底部白边 */
+.window.mbti-win .win-body { display: flex; flex-direction: column; }
+.window.mbti-win .win-body > * { flex: 1 1 auto; min-height: 0; }
 
 .win-header {
   height: 38px; flex-shrink: 0;
@@ -898,6 +901,15 @@ html, body {
     left: 3vw !important; right: 3vw;
     width: 94vw !important; height: auto !important;
     max-height: calc(100dvh - 130px);
+  }
+  /* 关于我 / 小红书图窗：保留 JS 计算的散落位置，但兜底一层最大高度，避免超屏 */
+  .window.about-win, .window.xhs-window {
+    max-width: calc(100vw - 12px);
+    max-height: calc(100dvh - 130px);
+  }
+  .window.about-win .win-body {
+    overflow: auto;
+    -webkit-overflow-scrolling: touch;
   }
   .win-body {
     overflow: auto;
