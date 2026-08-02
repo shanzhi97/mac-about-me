@@ -203,27 +203,55 @@
     };
     card.querySelector('.notif-close').addEventListener('click', dismiss);
 
-    // 移动端：右滑推动隐藏提示
+    // 右滑推动隐藏：触屏手指滑动 / PC 鼠标或触控板拖拽
     let sx = 0, dx = 0, swiping = false;
-    card.addEventListener('touchstart', (e) => {
-      sx = e.touches[0].clientX; dx = 0; swiping = true;
+    card.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      if (e.target.closest('.notif-close')) return;
+      sx = e.clientX; dx = 0; swiping = true;
+      card.classList.add('dragging');
       card.style.transition = 'none';
-    }, { passive: true });
-    card.addEventListener('touchmove', (e) => {
+      card.setPointerCapture(e.pointerId);
+    });
+    card.addEventListener('pointermove', (e) => {
       if (!swiping) return;
-      dx = e.touches[0].clientX - sx;
+      dx = e.clientX - sx;
       if (dx < 0) dx = 0; // 只允许向右推
       card.style.transform = `translateX(${dx}px)`;
-    }, { passive: true });
+    });
     const endSwipe = () => {
       if (!swiping) return;
       swiping = false;
+      card.classList.remove('dragging');
       card.style.transition = '';
-      if (dx > 60) { card.style.transform = ''; dismiss(); }
-      else card.style.transform = '';
+      card.style.transform = '';
+      if (dx > 60) dismiss();
     };
-    card.addEventListener('touchend', endSwipe);
-    card.addEventListener('touchcancel', endSwipe);
+    card.addEventListener('pointerup', endSwipe);
+    card.addEventListener('pointercancel', endSwipe);
+
+    // 触控板双指横向滑动（wheel deltaX）也可推走
+    let wx = 0, wTimer = 0;
+    card.addEventListener('wheel', (e) => {
+      if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+      e.preventDefault();
+      wx = Math.max(0, wx - e.deltaX); // 向右滑时 deltaX 为负
+      if (wx > 60) {
+        clearTimeout(wTimer);
+        card.style.transition = '';
+        card.style.transform = '';
+        dismiss();
+        return;
+      }
+      card.style.transition = 'none';
+      card.style.transform = `translateX(${wx}px)`;
+      clearTimeout(wTimer);
+      wTimer = setTimeout(() => {
+        wx = 0;
+        card.style.transition = '';
+        card.style.transform = '';
+      }, 160);
+    }, { passive: false });
   }
 
   function getFocusedWindow() {

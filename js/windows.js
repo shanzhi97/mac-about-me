@@ -35,8 +35,15 @@ window.WM = (function () {
 
     // 移动端：桌面同时只保留一个窗口——打开新窗口前关闭其他所有窗口，
     // 避免同 app 不同 id（不同人的关于我 / 不同文件夹 / 不同 md 文档）在小屏堆叠。
-    if (isMobile()) {
-      Array.from(windows.keys()).forEach((id) => close(id));
+    // 例外：散落型窗口（.about-win / .xhs-window）本来就是"关于我"一次多开的
+    // 设计（contact/edu/rocky/work/process/mbti + 小红书图窗），彼此不能互斥；
+    // 打开散落型时也不该把其它非散落窗口清掉。
+    const floatingOpen = /about-win|xhs-window/.test(opts.className || '');
+    if (isMobile() && !floatingOpen) {
+      Array.from(windows.entries()).forEach(([id, st]) => {
+        if (/about-win|xhs-window/.test(st.el.className)) return;
+        close(id);
+      });
     }
 
     const el = document.createElement('div');

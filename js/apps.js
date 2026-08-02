@@ -768,7 +768,7 @@ window.Apps = (function () {
   function sideIcon(id) {
     const S = (p) => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
     switch (id) {
-      case 'airdrop': return S('<circle cx="12" cy="14" r="2"/><path d="M8.5 12.5a5 5 0 0 1 7 0"/><path d="M6 10a9 9 0 0 1 12 0"/>');
+      case 'airdrop': return S('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="15.6" r="1.1" fill="currentColor" stroke="none"/><path d="M9.1 15.6a2.9 2.9 0 0 1 5.8 0"/><path d="M6.5 15.6a5.5 5.5 0 0 1 11 0"/>');
       case 'recents': return S('<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>');
       case 'apps': return S('<rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/>');
       case 'desktop': return S('<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>');

@@ -272,8 +272,9 @@ html, body {
 /* 关于我：散落窗口的轻微旋转平滑过渡；hover 时回正便于阅读 */
 .window.about-win { transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1); }
 .window.about-win:hover { transform: rotate(0deg) !important; }
-/* MBTI：内容容器铺满窗口 body，消除底部白边 */
-.window.mbti-win .win-body { display: flex; flex-direction: column; }
+/* MBTI：深色背景消除白边，内容容器铺满窗口 body */
+.window.mbti-win { background: #0d0221; border-color: rgba(255,0,128,0.15); }
+.window.mbti-win .win-body { display: flex; flex-direction: column; overflow: hidden; }
 .window.mbti-win .win-body > * { flex: 1 1 auto; min-height: 0; }
 
 .win-header {
@@ -323,10 +324,12 @@ html, body {
   box-shadow: 0 8px 30px rgba(0,0,0,0.22);
   -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%);
   display: flex; align-items: flex-start; gap: 11px;
-  pointer-events: auto; cursor: default;
+  pointer-events: auto; cursor: grab;
+  touch-action: pan-y;
   transform: translateX(120%); opacity: 0;
   transition: transform 0.42s cubic-bezier(0.22,1,0.36,1), opacity 0.42s ease;
 }
+.notif.dragging { cursor: grabbing; user-select: none; }
 .notif.show { transform: translateX(0); opacity: 1; }
 .notif.hide { transform: translateX(120%); opacity: 0; }
 .notif-icon {
