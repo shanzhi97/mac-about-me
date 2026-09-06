@@ -31,18 +31,6 @@ window.OS_CONFIG = {
       ],
     },
     {
-      id: 'wenwen',
-      name: '网文提纲',
-      type: 'folder',
-      icon: 'folder',
-      image: 'assets/img/folder.png',
-      // 双击文档在窗口内以「文本编辑」打开（内容存于 index.html 的 markdown 数据块）
-      folder: [
-        { id: 'wenwen-shanding', name: '作品设定.md', mdEl: 'md-zuopin-shanding' },
-        { id: 'wenwen-zhouzi', name: '会说话的肘子作品写作分析.md', mdEl: 'md-zhouzi-fenxi' },
-      ],
-    },
-    {
       id: 'astock',
       name: 'a股交易决策系统',
       type: 'md',
