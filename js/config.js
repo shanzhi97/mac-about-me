@@ -14,7 +14,7 @@ window.OS_CONFIG = {
   desktopItems: [
     {
       id: 'xuanxue',
-      name: '玄学',
+      name: '玄学资料',
       type: 'folder',
       icon: 'folder',
       image: 'assets/img/folder.png',
@@ -31,8 +31,15 @@ window.OS_CONFIG = {
       ],
     },
     {
+      id: 'personal-qimen',
+      name: '个人网站_奇门排盘',
+      type: 'link',
+      image: 'assets/img/qimen-html.png',
+      url: 'https://qimendunjia999.pages.dev/',
+    },
+    {
       id: 'astock',
-      name: 'a股交易决策系统',
+      name: 'Agent_A股交易决策',
       type: 'md',
       icon: 'md',
       image: 'assets/img/blank-doc.png',
@@ -771,6 +778,7 @@ window.OS_CONFIG = {
     { title: '产品沉思录', url: 'https://my.feishu.cn/file/boxcnI1GG6y4mt3N67joJiV0r9d' },
     { title: '王慧文产品手册', url: 'https://my.feishu.cn/doc/doccnCn3pm7AyNDgmpXNIeNP9Wg' },
     { title: '通往AGI之路', url: 'https://my.feishu.cn/wiki/QPe5w5g7UisbEkkow8XcDmOpn8e' },
+    { title: '行念·奇门排盘', url: 'https://qimendunjia999.pages.dev/' },
   ],
 
   // 浏览器首页（新标签页截图）

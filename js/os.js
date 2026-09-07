@@ -280,7 +280,7 @@
         e.stopPropagation();
         document.querySelectorAll('.desk-icon.selected').forEach((i) => i.classList.remove('selected'));
         el.classList.add('selected');
-        // 移动端：单击即打开（触屏上 dblclick 不可靠）
+        // 移动端单击打开；PC 端保持桌面习惯，双击打开。
         if (isTouch()) Apps.openDesktopItem(item);
       });
       el.addEventListener('dblclick', () => Apps.openDesktopItem(item));

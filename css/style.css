@@ -162,6 +162,7 @@ html, body {
   width: 92px; padding: 8px 6px 6px;
   display: flex; flex-direction: column; align-items: center; gap: 5px;
   border-radius: 8px; cursor: pointer; text-align: center;
+  text-decoration: none;
 }
 .desk-icon:hover { background: rgba(255,255,255,0.14); }
 .desk-icon.selected { background: rgba(10,132,255,0.35); }
@@ -441,6 +442,7 @@ html, body {
 .chrome-mark {
   display: flex; align-items: center; gap: 7px; padding: 5px 9px;
   border-radius: 7px; font-size: 12.5px; color: #e8eaed; white-space: nowrap; cursor: pointer;
+  text-decoration: none;
 }
 .chrome-mark:hover { background: rgba(255,255,255,0.08); }
 .chrome-mark .bm-ico {

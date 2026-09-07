@@ -522,15 +522,17 @@ window.Apps = (function () {
       <div class="chrome-omni">🔒 ${esc(home.url || 'www.google.com')}</div>`;
     app.appendChild(toolbar);
 
-    // 书签栏（我给的三个链接放这里）
+    // 书签栏
     const marks = document.createElement('div');
     marks.className = 'chrome-marks';
     tabs.forEach((t) => {
-      const bm = document.createElement('div');
+      const bm = document.createElement('a');
       bm.className = 'chrome-mark';
+      bm.href = t.url;
+      bm.target = '_blank';
+      bm.rel = 'noopener noreferrer';
       bm.innerHTML = `<span class="bm-ico"></span><span class="bm-t">${esc(t.title)}</span>`;
       bm.title = '点击跳转：' + t.title;
-      bm.addEventListener('click', () => window.open(t.url, '_blank', 'noopener'));
       marks.appendChild(bm);
     });
     app.appendChild(marks);
@@ -1064,6 +1066,7 @@ window.Apps = (function () {
   // 分发
   function openDesktopItem(item) {
     if (item.type === 'md') openMd(item);
+    else if (item.type === 'link') window.open(item.url, '_blank', 'noopener');
     else openFolder(item);
   }
   function openDockItem(item) {
